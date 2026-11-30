@@ -152,10 +152,7 @@ declare global {
     delete node.dataset.oxnMermaidQueued;
     return;
    }
-   // Desktop Chrome's SVG foreignObject label path is the compatibility variable under test.
-   // Keep Mermaid's normal per-diagram defaults in other browsers.
-   const isDesktopChrome = /Chrome\//.test(navigator.userAgent) && !/(Edg|OPR|CriOS)\//.test(navigator.userAgent);
-   mermaid.initialize({startOnLoad:false,theme,...(isDesktopChrome ? {htmlLabels:false} : {})});
+   mermaid.initialize({startOnLoad:false,theme});
    const renderId = 'oxn-mermaid-' + theme + '-' + Math.random().toString(36).slice(2);
    const result = await mermaid.render(renderId, source);
    const renderHost = document.createElement('div');
