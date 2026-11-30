@@ -1,0 +1,54 @@
+name: Temporary Mermaid upgrade validation
+
+on:
+  push:
+    branches:
+      - "0"
+    paths:
+      - "src/plugins/typecho-plugin-markdown-rehype-oxn/package.json"
+      - ".github/workflows/mermaid-upgrade.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch 0
+        uses: actions/checkout@v4
+        with:
+          ref: "0"
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Regenerate Bun lockfile
+        run: bun install --lockfile-only
+
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(mermaid): refresh bun lockfile for 12.4.0"
+            git push origin HEAD:0
+          fi
+
+      - name: Install exact locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Cloudflare target
+        run: bun run build:cloudflare
+
+      - name: Run test suite
+        run: bun run test
+
+      - name: Remove temporary upgrade workflow
+        if: success()
+        run: |
+          git rm .github/workflows/mermaid-upgrade.yml
+          git commit -m "chore: remove temporary Mermaid upgrade workflow"
+          git push origin HEAD:0
