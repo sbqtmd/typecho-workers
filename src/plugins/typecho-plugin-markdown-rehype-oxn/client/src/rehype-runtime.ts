@@ -152,11 +152,10 @@ declare global {
     delete node.dataset.oxnMermaidQueued;
     return;
    }
-   // Chrome may measure Mermaid labels before web fonts and the inserted node's layout settle.
-   // Wait for font loading and two paint frames before calculating SVG geometry.
-   await document.fonts.ready;
-   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-   mermaid.initialize({startOnLoad:false,theme});
+   // Desktop Chrome's SVG foreignObject label path is the compatibility variable under test.
+   // Keep Mermaid's normal per-diagram defaults in other browsers.
+   const isDesktopChrome = /Chrome\//.test(navigator.userAgent) && !/(Edg|OPR|CriOS)\//.test(navigator.userAgent);
+   mermaid.initialize({startOnLoad:false,theme,...(isDesktopChrome ? {htmlLabels:false} : {})});
    const renderId = 'oxn-mermaid-' + theme + '-' + Math.random().toString(36).slice(2);
    const result = await mermaid.render(renderId, source);
    const renderHost = document.createElement('div');
